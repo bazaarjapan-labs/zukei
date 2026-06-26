@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crystal Shape Lab</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="viewport" aria-label="3D crystal editor">
+        <canvas id="scene"></canvas>
+        <div class="hud">
+          <div>
+            <span class="hud-label">mode</span>
+            <strong id="modeLabel">回転</strong>
+          </div>
+          <div>
+            <span class="hud-label">drag</span>
+            <strong id="dragHint">ドラッグで回転</strong>
+          </div>
+        </div>
+        <div class="axis-legend" aria-hidden="true">
+          <span><i class="axis axis-z"></i>c</span>
+          <span><i class="axis axis-x"></i>a</span>
+          <span><i class="axis axis-y"></i>b</span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <header class="panel-header">
+          <p>Crystal Shape Lab</p>
+          <h1>結晶形状を感覚的に変形</h1>
+        </header>
+
+        <div class="toolbar" role="group" aria-label="interaction mode">
+          <button class="mode-button is-active" data-mode="orbit" type="button">回転</button>
+          <button class="mode-button" data-mode="sculpt" type="button">削る</button>
+        </div>
+
+        <section class="control-section">
+          <h2>結晶系</h2>
+          <div class="preset-grid" id="presetGrid">
+            <button type="button" data-preset="cubic">立方</button>
+            <button type="button" data-preset="tetragonal">正方</button>
+            <button type="button" data-preset="hexagonal">六方</button>
+            <button type="button" data-preset="orthorhombic">直方</button>
+            <button type="button" data-preset="mixedFaces">面混在</button>
+            <button type="button" data-preset="cornerCut">角削り</button>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <h2>面構成</h2>
+          <p class="face-summary" id="faceSummary">-</p>
+        </section>
+
+        <section class="control-section">
+          <h2>外形</h2>
+          <label class="control">
+            <span>断面数</span>
+            <output id="sidesValue">6</output>
+            <input id="sides" type="range" min="3" max="12" step="1" value="6" />
+          </label>
+          <label class="control">
+            <span>高さ</span>
+            <output id="heightValue">2.4</output>
+            <input id="height" type="range" min="1" max="4" step="0.05" value="2.4" />
+          </label>
+          <label class="control">
+            <span>横幅</span>
+            <output id="widthValue">1.2</output>
+            <input id="width" type="range" min="0.6" max="2" step="0.05" value="1.2" />
+          </label>
+          <label class="control">
+            <span>奥行き</span>
+            <output id="depthValue">1.0</output>
+            <input id="depth" type="range" min="0.45" max="1.8" step="0.05" value="1.0" />
+          </label>
+          <label class="control">
+            <span>角削り</span>
+            <output id="cornerCutValue">0.28</output>
+            <input id="cornerCut" type="range" min="0" max="0.48" step="0.01" value="0.28" />
+          </label>
+          <label class="control">
+            <span>積む数</span>
+            <output id="stackCountValue">1</output>
+            <input id="stackCount" type="range" min="1" max="5" step="1" value="1" />
+          </label>
+          <label class="control">
+            <span>間隔</span>
+            <output id="stackGapValue">0.00</output>
+            <input id="stackGap" type="range" min="0" max="0.35" step="0.01" value="0" />
+          </label>
+        </section>
+
+        <section class="control-section">
+          <h2>段別</h2>
+          <label class="control">
+            <span>編集段</span>
+            <output id="selectedLayerValue">1</output>
+            <input id="selectedLayer" type="range" min="1" max="5" step="1" value="1" />
+          </label>
+          <label class="control">
+            <span>段横幅</span>
+            <output id="layerWidthScaleValue">1.00</output>
+            <input id="layerWidthScale" type="range" min="0.45" max="1.8" step="0.01" value="1" />
+          </label>
+          <label class="control">
+            <span>段奥行</span>
+            <output id="layerDepthScaleValue">1.00</output>
+            <input id="layerDepthScale" type="range" min="0.45" max="1.8" step="0.01" value="1" />
+          </label>
+          <label class="control">
+            <span>段高さ</span>
+            <output id="layerHeightScaleValue">1.00</output>
+            <input id="layerHeightScale" type="range" min="0.45" max="1.8" step="0.01" value="1" />
+          </label>
+          <label class="control">
+            <span>段削り</span>
+            <output id="layerCornerCutValue">0.28</output>
+            <input id="layerCornerCut" type="range" min="0" max="0.48" step="0.01" value="0.28" />
+          </label>
+          <div class="action-row">
+            <button id="resetLayerButton" type="button">この段を標準に戻す</button>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <h2>表示</h2>
+          <label class="control">
+            <span>カメラ</span>
+            <output id="cameraZoomValue">1.08</output>
+            <input id="cameraZoom" type="range" min="0.25" max="1.7" step="0.01" value="1.08" />
+          </label>
+          <label class="control">
+            <span>遠近感</span>
+            <output id="perspectiveValue">0.12</output>
+            <input id="perspective" type="range" min="0.03" max="0.28" step="0.01" value="0.12" />
+          </label>
+          <label class="control">
+            <span>透明度</span>
+            <output id="opacityValue">0.72</output>
+            <input id="opacity" type="range" min="0.35" max="1" step="0.01" value="0.72" />
+          </label>
+          <label class="check-control">
+            <input id="showAxes" type="checkbox" checked />
+            <span>結晶軸を表示</span>
+          </label>
+          <div class="action-row">
+            <button id="resetButton" type="button">リセット</button>
+            <button id="exportButton" type="button">OBJ保存</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
